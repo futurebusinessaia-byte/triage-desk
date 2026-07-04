@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Triage Desk — Sovereign Triage Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0B1220;--panel:#0F1830;--panel-line:#1E2A45;--amber:#F2A93B;--teal:#3FCF8E;--red:#E5484D;--text:#E7ECF3;--muted:#7C8AA5;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:radial-gradient(circle at 15% 0%,rgba(63,207,142,.06),transparent 45%),radial-gradient(circle at 85% 100%,rgba(242,169,59,.06),transparent 45%),var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100vh;padding:32px 20px 60px;}
+  .wrap{max-width:760px;margin:0 auto;}
+  .head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1px solid var(--panel-line);padding-bottom:16px;margin-bottom:28px;}
+  .brand{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;}
+  .title{font-size:26px;font-weight:700;margin:6px 0 0;letter-spacing:-.01em;}
+  .clock{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);text-align:right;}
+  .status-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--teal);margin-right:6px;box-shadow:0 0 6px var(--teal);}
+  .panel{background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;padding:20px;}
+  label.field-label{display:block;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:8px;}
+  textarea{width:100%;min-height:130px;resize:vertical;background:#0A1120;border:1px solid var(--panel-line);border-radius:8px;color:var(--text);font-family:'Inter',sans-serif;font-size:14.5px;line-height:1.5;padding:14px;outline:none;}
+  textarea:focus{border-color:var(--amber);}
+  textarea::placeholder{color:#4A5670;}
+  .row{display:flex;gap:12px;margin-top:14px;align-items:center;flex-wrap:wrap;}
+  button.run{background:var(--amber);color:#1A1200;border:none;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:13px;letter-spacing:.04em;text-transform:uppercase;padding:12px 22px;border-radius:8px;cursor:pointer;transition:transform .15s,box-shadow .15s;}
+  button.run:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(242,169,59,.25);}
+  button.run:disabled{opacity:.5;cursor:default;transform:none;box-shadow:none;}
+  .hint{font-size:12.5px;color:var(--muted);}
+  .ticket{margin-top:22px;border:1px solid var(--panel-line);border-radius:10px;background:var(--panel);overflow:hidden;opacity:0;transform:translateY(6px);animation:rise .35s ease forwards;}
+  @keyframes rise{to{opacity:1;transform:translateY(0);}}
+  .ticket-head{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid var(--panel-line);}
+  .ticket-id{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:.08em;}
+  .stamp{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:700;letter-spacing:.1em;padding:5px 10px;border-radius:5px;text-transform:uppercase;transform:rotate(-2deg);animation:stampIn .4s ease .15s both;}
+  @keyframes stampIn{0%{transform:rotate(-2deg) scale(1.8);opacity:0;}100%{transform:rotate(-2deg) scale(1);opacity:1;}}
+  .stamp.critical{background:rgba(229,72,77,.15);color:var(--red);border:1px solid rgba(229,72,77,.4);}
+  .stamp.high{background:rgba(229,72,77,.12);color:#F08488;border:1px solid rgba(229,72,77,.3);}
+  .stamp.medium{background:rgba(242,169,59,.14);color:var(--amber);border:1px solid rgba(242,169,59,.35);}
+  .stamp.low{background:rgba(63,207,142,.14);color:var(--teal);border:1px solid rgba(63,207,142,.35);}
+  .ticket-body{padding:18px;}
+  .kv{display:flex;gap:10px;margin-bottom:12px;}
+  .kv .k{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;width:110px;flex:none;padding-top:2px;}
+  .kv .v{font-size:14px;line-height:1.5;}
+  .reply-box{margin-top:6px;background:#0A1120;border:1px solid var(--panel-line);border-left:3px solid var(--teal);border-radius:6px;padding:12px 14px;font-size:13.5px;line-height:1.55;}
+  .error{margin-top:16px;color:var(--red);font-size:13px;font-family:'IBM Plex Mono',monospace;}
+  .loading{margin-top:16px;color:var(--muted);font-size:13px;font-family:'IBM Plex Mono',monospace;}
+  .loading::after{content:'';display:inline-block;width:10px;text-align:left;animation:dots 1.2s steps(4) infinite;}
+  @keyframes dots{0%{content:'';}25%{content:'.';}50%{content:'..';}75%{content:'...';}}
+  .footer-note{margin-top:28px;font-size:12px;color:var(--muted);text-align:center;}
+  .cta-box{margin-top:28px;background:var(--panel);border:1px solid var(--panel-line);border-radius:12px;padding:28px 24px;text-align:center;}
+  .cta-title{font-size:20px;font-weight:700;margin-bottom:10px;letter-spacing:-0.01em;}
+  .cta-desc{font-size:14px;color:var(--muted);line-height:1.6;max-width:520px;margin:0 auto 22px;}
+  .cta-buttons{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:14px;}
+  .cta-btn{display:inline-block;padding:12px 24px;border-radius:8px;font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;letter-spacing:0.04em;text-decoration:none;transition:transform 0.15s,box-shadow 0.15s;}
+  .cta-btn:hover{transform:translateY(-1px);}
+  .cta-btn.primary{background:var(--teal);color:#0B1220;box-shadow:0 4px 14px rgba(63,207,142,0.2);}
+  .cta-btn.secondary{background:transparent;color:var(--amber);border:1px solid var(--amber);}
+  .cta-btn.email{background:transparent;color:var(--muted);border:1px solid var(--panel-line);font-size:12px;}
+  .cta-price{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <div class="brand">Sovereign Triage Hub</div>
+      <div class="title">Inbound Triage Desk</div>
+    </div>
+    <div class="clock"><span class="status-dot"></span>Desk online</div>
+  </div>
+  <div class="panel">
+    <label class="field-label" for="msg">Paste the inbound message</label>
+    <textarea id="msg" placeholder="e.g. an email from a customer, a contact-form submission, a DM, a support request..."></textarea>
+    <div class="row">
+      <button class="run" id="runBtn" onclick="runTriage()">Triage this</button>
+      <span class="hint">Classifies urgency, routes it, and drafts a first reply.</span>
+    </div>
+    <div id="output"></div>
+  </div>
+  <div class="footer-note">Every message gets read, sorted, and answered before it goes cold.</div>
+  <div class="cta-box">
+    <div class="cta-title">Want this automated?</div>
+    <div class="cta-desc">Connect this to your Gmail, WhatsApp, Instagram DMs, or contact form — every message triaged automatically, no copy-pasting. One-time setup, runs forever.</div>
+    <div class="cta-buttons">
+      <a class="cta-btn primary" href="upi://pay?pa=sheetal413@ptaxis&pn=InfraAgent%20AI&cu=INR&tn=Inbox%20Automation%20Setup" target="_blank">🇮🇳 Pay via UPI</a>
+      <a class="cta-btn secondary" href="https://dodo.pe/inbox-automation-setup-662820" target="_blank">🌍 Pay via Card</a>
+      <a class="cta-btn email" href="mailto:infraagentai@gmail.com?subject=Custom%20Solution%20Inquiry%20%E2%80%94%20Triage%20Tool">✉️ Email for Custom Solutions</a>
+    </div>
+    <div class="cta-price">One-time setup · India & International · Delivered within 24 hours</div>
+  </div>
+</div>
+<script>
+const WORKER_URL = "https://triage-management.neuralai-363.workers.dev/";
+let ticketCount = 0;
+
+async function runTriage(){
+  const msg = document.getElementById('msg').value.trim();
+  const output = document.getElementById('output');
+  const btn = document.getElementById('runBtn');
+  if(!msg){
+    output.innerHTML = '<div class="error">Paste a message first — nothing to triage yet.</div>';
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = 'Triaging...';
+  output.innerHTML = '<div class="loading">Reading and classifying</div>';
+  try{
+    const response = await fetch(WORKER_URL, {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({message:msg})
+    });
+    const data = await response.json();
+    if(data.error) throw new Error(data.error);
+    let cleaned = data.text.trim().replace(/^```json/,'').replace(/^```/,'').replace(/```$/,'').trim();
+    const parsed = JSON.parse(cleaned);
+    ticketCount++;
+    const urgencyClass = parsed.urgency.toLowerCase();
+    const ticketId = 'TRG-' + String(1000 + ticketCount);
+    output.innerHTML = `
+      <div class="ticket">
+        <div class="ticket-head">
+          <div class="ticket-id">${ticketId} &nbsp;·&nbsp; ${escapeHtml(parsed.category)}</div>
+          <div class="stamp ${urgencyClass}">${escapeHtml(parsed.urgency)}</div>
+        </div>
+        <div class="ticket-body">
+          <div class="kv"><div class="k">Summary</div><div class="v">${escapeHtml(parsed.summary)}</div></div>
+          <div class="kv"><div class="k">Suggested reply</div><div class="v"></div></div>
+          <div class="reply-box">${escapeHtml(parsed.suggested_reply)}</div>
+        </div>
+      </div>`;
+  }catch(err){
+    output.innerHTML = '<div class="error">Triage failed: ' + escapeHtml(err.message || String(err)) + '</div>';
+  }finally{
+    btn.disabled = false;
+    btn.textContent = 'Triage this';
+  }
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+</script>
+</body>
+  </html>
